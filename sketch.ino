@@ -1,41 +1,41 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <WiFi.h> // مكتبة الواي فاي
+#include <WiFi.h> // WiFi library
 
-// إعدادات الشاشة
+// Display settings
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
-// تعريف الأطراف
-const int relayPin = 4;  // طرف الريلاي متوصل بـ 4
-const int buttonPin = 5; // طرف الزر متوصل بـ 5
+// Pin definitions
+const int relayPin = 4;  // Relay connected to pin 4
+const int buttonPin = 5; // Push button connected to pin 5
 
-// متغير لحفظ حالة الريلاي
+// Variable to store relay state
 bool relayState = false; 
 
-// بيانات شبكة الواي فاي (غيرها لو حبيت)
-const char* ssid = "Wokwi-GUEST"; // دي شبكة المحاكي الجاهزة
+// Wi-Fi credentials
+const char* ssid = "Wokwi-GUEST"; // Simulator default Wi-Fi
 const char* password = "";
 
-// إنشاء سيرفر ويب على منفذ 80
+// Create web server on port 80
 WiFiServer server(80);
 
 void setup() {
   Serial.begin(115200);
   
-  // تشغيل الشاشة على أطراف 8 و 9
+  // Initialize I2C display on pins 8 and 9
   Wire.begin(8, 9);
   
-  // إعداد الأطراف
+  // Configure pins
   pinMode(relayPin, OUTPUT);
   pinMode(buttonPin, INPUT_PULLUP); 
   
-  // إطفاء الريلاي في البداية
+  // Turn off relay initially (Active LOW)
   digitalWrite(relayPin, HIGH); 
 
-  // تشغيل الشاشة
+  // Initialize OLED display
   if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     Serial.println(F("SSD1306 allocation failed"));
     for(;;);
@@ -43,7 +43,7 @@ void setup() {
   
   updateDisplay();
 
-  // --- الاتصال بالواي فاي ---
+  // --- Connect to Wi-Fi ---
   Serial.print("Connecting to WiFi");
   WiFi.begin(ssid, password);
   while (WiFi.status() != WL_CONNECTED) {
@@ -53,13 +53,13 @@ void setup() {
   
   Serial.println("\nWiFi connected.");
   Serial.print("IP Address: ");
-  Serial.println(WiFi.localIP()); // ده الـ IP اللي هتفتحه من المتصفح
+  Serial.println(WiFi.localIP()); // IP address to open in browser
   
-  server.begin(); // بدء السيرفر
+  server.begin(); // Start web server
 }
 
 void loop() {
-  // --- 1. التحكم بالزر الفيزيائي ---
+  // --- 1. Physical button control ---
   if (digitalRead(buttonPin) == LOW) {
     relayState = !relayState; 
     digitalWrite(relayPin, relayState ? LOW : HIGH);
@@ -67,25 +67,25 @@ void loop() {
     delay(500); 
   }
 
-  // --- 2. التحكم عن طريق الويب (النت) ---
+  // --- 2. Web interface control ---
   WiFiClient client = server.available(); 
   if (client) {
     String request = client.readStringUntil('\r');
     
-    // لو الطلب فيه /ON
+    // Check if request has /ON
     if (request.indexOf("/ON") != -1) {
       relayState = true;
       digitalWrite(relayPin, LOW); 
       updateDisplay();
     }
-    // لو الطلب فيه /OFF
+    // Check if request has /OFF
     else if (request.indexOf("/OFF") != -1) {
       relayState = false;
       digitalWrite(relayPin, HIGH); 
       updateDisplay();
     }
 
-    // إرسال صفحة الويب للمتصفح
+    // Send HTML page to browser
     client.println("HTTP/1.1 200 OK");
     client.println("Content-Type: text/html");
     client.println("Connection: close");
@@ -110,7 +110,7 @@ void loop() {
   }
 }
 
-// دالة تحديث الشاشة
+// Function to update OLED screen
 void updateDisplay() {
   display.clearDisplay();
   display.setTextSize(2);
